@@ -6,7 +6,7 @@
   "type": "module",
   "license": "MIT",
   "engines": {
-    "node": "v24.22.3"
+    "node": "24.23.0"
   },
   "scripts": {
     "build": "node scripts/build.mjs",
