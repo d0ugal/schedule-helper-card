@@ -13,8 +13,7 @@
       rangeStrategy: "pin",
     },
     {
-      description: "Stay on the Node major pinned in .nvmrc",
-      matchManagers: ["nvm"],
+      description: "Stay on the Node major pinned in .nvmrc (covers .nvmrc and package.json engines)",
       matchPackageNames: ["node"],
       allowedVersions: "<25",
     },
@@ -22,6 +21,11 @@
       description: "@types/node follows the pinned Node major",
       matchPackageNames: ["@types/node"],
       allowedVersions: "<25",
+    },
+    {
+      description: "typescript-eslint does not support TypeScript 7 yet, so lint fails",
+      matchPackageNames: ["typescript"],
+      allowedVersions: "<7",
     },
   ],
 }
