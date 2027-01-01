@@ -90,6 +90,8 @@ export class ScheduleHelperCard extends LitElement {
   private lastUpdated?: string;
   private latest?: Schedule;
   private flushing = false;
+  /** A change made elsewhere arrived while this card was busy. */
+  private missedChange = false;
 
   setConfig(config: CardConfig): void {
     if (!config?.entity || !config.entity.startsWith("schedule.")) {
@@ -192,12 +194,23 @@ export class ScheduleHelperCard extends LitElement {
     if (!this.hass || !this.config) return;
     try {
       const { schedule, editable } = await loadSchedule(this.hass, this.config.entity);
-      if (!force && this.busy) return;
+      if (!force && this.busy) {
+        this.missedChange = true;
+        return;
+      }
       const same =
         this.schedule &&
         JSON.stringify(serialiseSchedule(this.schedule)) ===
           JSON.stringify(serialiseSchedule(schedule));
-      if (!same) this.schedule = schedule;
+      if (!same) {
+        const selected = this.selected === undefined ? undefined : this.dayBlocks[this.selected];
+        this.schedule = schedule;
+        // The blocks may have moved up or down the list, so find the selected one again.
+        const index = this.dayBlocks.findIndex(
+          (b) => b.start === selected?.start && b.end === selected.end,
+        );
+        this.selected = index === -1 ? undefined : index;
+      }
       this.editable = editable;
       this.error = "";
     } catch (err) {
@@ -233,6 +246,14 @@ export class ScheduleHelperCard extends LitElement {
       return;
     }
     this.flushing = false;
+    this.catchUp();
+  }
+
+  /** Load a change that was ignored because the card was busy. */
+  private catchUp(): void {
+    if (!this.missedChange) return;
+    this.missedChange = false;
+    void this.load(false);
   }
 
   private applyDay(blocks: Block[]): void {
@@ -274,6 +295,7 @@ export class ScheduleHelperCard extends LitElement {
   private cancelDrag(): void {
     this.drag = undefined;
     this.draft = undefined;
+    this.catchUp();
   }
 
   private onTrackClick(e: MouseEvent): void {
@@ -350,6 +372,8 @@ export class ScheduleHelperCard extends LitElement {
     const drag = this.drag;
     if (!drag || e.pointerId !== drag.pointerId) return;
     const draft = this.draft;
+    // Saving the draft replaces the schedule, so there is nothing to catch up with.
+    if (draft) this.missedChange = false;
     this.cancelDrag();
     if (!draft) return;
     this.selected = draft.index;
