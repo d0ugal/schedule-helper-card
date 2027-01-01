@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/d0ugal/schedule-helper-card/compare/v0.2.0...v0.2.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* keep the right block selected when the schedule changes elsewhere ([3598a62](https://github.com/d0ugal/schedule-helper-card/commit/3598a627a919a8fd22304f8a7e4fb7be9fa399d5))
+
 ## [0.2.0](https://github.com/d0ugal/schedule-helper-card/compare/v0.1.0...v0.2.0) (2026-11-19)
 
 
