@@ -799,4 +799,50 @@ describe("read only and errors", () => {
     await settle(card);
     expect(qa(card, ".block")).toHaveLength(2);
   });
+
+  /** Change the stored schedule as another browser would. */
+  function changeElsewhere(card: ScheduleHelperCard, mocks: Mocks, lastUpdated: string) {
+    const state = { state: "on", last_updated: lastUpdated, attributes: {} };
+    card.hass = { ...mocks.hass, states: { "schedule.heating": state } };
+  }
+
+  it("keeps editing the same block when one before it is removed elsewhere", async () => {
+    const data = item();
+    const mocks = makeHass({ items: [data] });
+    const card = await mount(mocks);
+    qa(card, ".block .label")[1]?.click(); // 08:00 to 16:00
+    await settle(card);
+    data.monday.shift();
+    changeElsewhere(card, mocks, "t2");
+    await settle(card);
+    expect(q(card, ".editor h3")?.textContent).toContain("08:00");
+  });
+
+  it("deselects a block that is removed elsewhere", async () => {
+    const data = item();
+    const mocks = makeHass({ items: [data] });
+    const card = await mount(mocks);
+    qa(card, ".block .label")[1]?.click();
+    await settle(card);
+    data.monday.splice(1, 1);
+    changeElsewhere(card, mocks, "t2");
+    await settle(card);
+    expect(q(card, ".editor")).toBeNull();
+  });
+
+  it("shows a change made elsewhere during a drag that is then cancelled", async () => {
+    const data = item();
+    const mocks = makeHass({ items: [data] });
+    const card = await mount(mocks);
+    qa(card, ".block .label")[0]?.click();
+    await settle(card);
+    pointer(q(card, '.handle[data-edge="end"]'), "pointerdown", y(8));
+    data.monday.pop();
+    changeElsewhere(card, mocks, "t2");
+    await settle(card);
+    expect(qa(card, ".block")).toHaveLength(3);
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    await settle(card);
+    expect(qa(card, ".block")).toHaveLength(2);
+  });
 });
